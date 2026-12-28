@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-26",
+  "generated": "2026-12-28",
   "marketplace": {
     "name": "jorekai",
     "add": "claude plugin marketplace add jorekai/skills"
@@ -557,7 +557,7 @@
     {
       "theme": "stack",
       "plugin": "jorekai-stack",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "covers": "Stack loop for a monorepo an agent cannot reach past: setup, choose, new, guards, drift, grade, report, and-now.",
       "install": "claude plugin install jorekai-stack@jorekai",
       "listed": true,

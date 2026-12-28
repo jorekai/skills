@@ -2,6 +2,11 @@
 
 One entry per `jorekai-stack` version. The version at the top equals `version` in `skills/stack/.claude-plugin/plugin.json`; `scripts/check.sh` checks that. Dates are ISO.
 
+## 0.2.1 (2026-12-28)
+
+- Fixed: a freshly generated repository was under its own coverage bar (64.87 percent of lines, bar 70 or 80) since 0.2.0 began to count `apps/*/src/app`. The templates now ship a test for the health route, the jobs route, and the eight port entry points. No bar and no exclusion changed. A repository generated with 0.2.0 gets the three files when step 2 runs again.
+- Fixed: a route test is not written beside a route of the project's own.
+
 ## 0.2.0 (2026-09-23)
 
 - Changed: `escape.unenforced` no longer trusts a date in `stack.yaml`. Without a captured branch protection it stays unknown; with one it also fails when an administrator can merge past the checks or when code owner review is not required. `setup --flags` names the capture, and the protection command in the wizard and the fixes table now requires code owner review.

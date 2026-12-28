@@ -427,18 +427,31 @@ def wired_text(root, decl, port, memory_text):
     return memory_text
 
 
+def foreign_route(root, path, produced):
+    """True for a route test whose route is the project's own: the test proves the template's."""
+    if not path.endswith("/route.test.ts"):
+        return False
+    subject = path.replace("route.test.ts", "route.ts")
+    full = root / subject
+    return full.is_file() and full.read_text(encoding="utf-8") != produced.get(subject)
+
+
 def plan(root, decl, owner, adopt=False):
     """One line per file: path, action, reason. Nothing is written here."""
     manifest = read_manifest(root)
     disowned = set(manifest["disowned"])
     gen = GENERATORS["create-next-app"]
     rows = []
-    for path, content, is_owned in planned_files(root, decl, owner):
+    planned = planned_files(root, decl, owner)
+    produced = {path: content for path, content, _ in planned}
+    for path, content, is_owned in planned:
         full = root / path
         if path in disowned:
             rows.append((path, "skip", "disowned, the project owns it now", content, False))
         elif path in manifest["wired"] and full.exists():
             rows.append((path, "skip", "wired, --wire regenerates it", content, False))
+        elif not full.exists() and foreign_route(root, path, produced):
+            rows.append((path, "skip", "the route beside it is the project's own", content, False))
         elif not full.exists():
             rows.append((path, "write", "owned by the generator" if is_owned else "written once, then the project's", content, is_owned))
         elif adopt:
