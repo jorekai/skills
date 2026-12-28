@@ -193,6 +193,17 @@ class WireTest(unittest.TestCase):
 
 
 class AdoptTest(unittest.TestCase):
+    def test_a_route_of_the_projects_own_gets_no_template_test_beside_it(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = repo(d)
+            health = root / "apps" / "web" / "src" / "app" / "api" / "health"
+            health.mkdir(parents=True)
+            (health / "route.ts").write_text("export function GET() {}\n", encoding="utf-8")
+            out = run("--root", str(root), "--adopt")
+            self.assertRegex(out, r"skip\s+apps/web/src/app/api/health/route\.test\.ts\s+the route beside it")
+            self.assertFalse((health / "route.test.ts").exists())
+            self.assertTrue((health.parent / "jobs" / "[name]" / "route.test.ts").is_file())
+
     def test_adopt_leaves_files_alone_and_proposes_a_waiver_per_suppression(self):
         with tempfile.TemporaryDirectory() as d:
             root = repo(d)
@@ -356,6 +367,17 @@ class InvariantTest(unittest.TestCase):
         self.assertNotIn('"apps/*/app/**"', vitest)
         tsconfig = (TEMPLATES / "apps" / "web" / "tsconfig.json").read_text(encoding="utf-8")
         self.assertIn('"@/*": ["./src/*"]', tsconfig)
+
+    @unittest.skipUnless(PORTS_READY, "the port templates are written by another skill build")
+    def test_the_run_covers_the_routes_and_every_port_entry_point(self):
+        # The unit bar counts apps/*/src/app and packages/*/src, so code the templates ship
+        # without a test puts a repository nobody touched under its own coverage bar.
+        app = TEMPLATES / "apps" / "web" / "src" / "app"
+        for route in app.rglob("route.ts"):
+            self.assertTrue(route.with_name("route.test.ts").is_file(), route.relative_to(app))
+        entry = (TEMPLATES / "packages" / "ports" / "src" / "entry.test.ts").read_text(encoding="utf-8")
+        for port in lay.PORTS:
+            self.assertIn(f'import("./{port}/index")', entry)
 
     def test_every_rule_has_a_test_and_the_declaration_names_exactly_those(self):
         rules = {p.name[:-len(".rule.mjs")] for p in (TEMPLATES / "root" / "rules").glob("*.rule.mjs")}
