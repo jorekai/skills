@@ -19,16 +19,28 @@ jobs:
         env:
           CHECK_PUBLIC_LOCAL: ${{ secrets.CHECK_PUBLIC_LOCAL }}
         run: printf '%s\n' "$CHECK_PUBLIC_LOCAL" > .check_public.local
-      # A fork's pull request receives no secret, so the customer-name check cannot run there and
-      # says so. Everywhere else an empty file means the secret is gone, and check.sh would print
-      # ok with that check silently skipped, which is worse than no check.
+      # A fork's pull request receives no Actions secret, and a run Dependabot starts reads only
+      # Dependabot secrets. There the customer-name check cannot run, and the run says so in a
+      # warning and in its summary. On main, and everywhere else, an empty file means the secret is
+      # gone, and check.sh would print ok with that check silently skipped, which is worse than no
+      # check.
       - name: The customer-name check has patterns to run on
-        if: github.event.pull_request.head.repo.fork != true
+        env:
+          NO_SECRET_EXPECTED: >-
+            ${{ github.ref != 'refs/heads/main' &&
+            (github.event.pull_request.head.repo.fork == true || github.actor == 'dependabot[bot]') }}
         run: |
-          test -n "$(tr -d '[:space:]' < .check_public.local)" || {
-            echo "::error::CHECK_PUBLIC_LOCAL is empty, so the customer-name check would pass blind"
-            exit 1
-          }
+          if [ -n "$(tr -d '[:space:]' < .check_public.local)" ]; then
+            exit 0
+          fi
+          if [ "$NO_SECRET_EXPECTED" = "true" ]; then
+            message="The customer-name check did NOT run: a fork or Dependabot run receives no CHECK_PUBLIC_LOCAL. It runs on main."
+            echo "::warning title=Customer-name check skipped::$message"
+            echo "**$message**" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "::error::CHECK_PUBLIC_LOCAL is empty, so the customer-name check would pass blind"
+          exit 1
       - run: bash scripts/check.sh
   secrets:
     runs-on: ubuntu-latest
